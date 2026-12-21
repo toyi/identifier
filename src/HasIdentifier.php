@@ -7,8 +7,6 @@ namespace Toyi\Identifier;
  */
 trait HasIdentifier
 {
-    protected static array $fetchedIdentifiers = [];
-
     protected static function bootHasIdentifier()
     {
         if (config('identifier.cache.enabled') === false) {
@@ -35,13 +33,13 @@ trait HasIdentifier
         $cache_key = static::identifierCacheKey($identifier, $attributes);
 
         if (static::identifierHasBeenFetched($cache_key) && config('identifier.cache.enabled')) {
-            return static::$fetchedIdentifiers[static::class][$cache_key];
+            return app(IdentifierCache::class)->get(static::class, $cache_key);
         }
 
         $model = static::query()->where(static::getIdentifierKey(), '=', $identifier)->first($attributes);
 
         if ($model != null && config('identifier.cache.enabled')) {
-            static::$fetchedIdentifiers[static::class][$cache_key] = $model;
+            app(IdentifierCache::class)->put(static::class, $cache_key, $model);
         }
 
         return $model;
@@ -71,13 +69,12 @@ trait HasIdentifier
 
     public static function identifierHasBeenFetched(string $key): bool
     {
-        return isset(static::$fetchedIdentifiers[static::class][$key]);
+        return app(IdentifierCache::class)->has(static::class, $key);
     }
 
     public static function resetFetchedIdentifiers(): void
     {
-        static::$fetchedIdentifiers[static::class] = null;
-        unset(static::$fetchedIdentifiers[static::class]);
+        app(IdentifierCache::class)->forget(static::class);
     }
 
     protected function finishSave(array $options)

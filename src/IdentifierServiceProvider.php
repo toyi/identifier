@@ -18,5 +18,7 @@ class IdentifierServiceProvider extends ServiceProvider
         ], 'identifier');
 
         $this->mergeConfigFrom(__DIR__.'/../config/identifier.php', 'identifier');
+
+        $this->app->scoped(IdentifierCache::class);
     }
 }
